@@ -1,0 +1,25 @@
+{
+  "incidents": [
+    {
+      "id": "INC-DEMO-1042",
+      "service": "Email",
+      "status": "open",
+      "severity": "medium",
+      "summary": "A simulated mailbox synchronisation delay is under investigation."
+    },
+    {
+      "id": "INC-DEMO-1043",
+      "service": "VPN",
+      "status": "open",
+      "severity": "low",
+      "summary": "A simulated intermittent connection issue affects a small test group."
+    },
+    {
+      "id": "INC-DEMO-1038",
+      "service": "Identity & Access",
+      "status": "resolved",
+      "severity": "low",
+      "summary": "A simulated password-reset delay was resolved."
+    }
+  ]
+}

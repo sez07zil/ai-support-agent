@@ -7,6 +7,8 @@ from app.agent.llm import OpenAIAnswerGenerator
 from app.core.config import get_settings
 from app.rag.ingest import DocumentIngestor
 from app.rag.store import ChromaStore
+from app.tools.incident_lookup import LocalIncidentLookupTool
+from app.tools.service_status import LocalServiceStatusTool
 
 
 @lru_cache
@@ -17,6 +19,7 @@ def get_store() -> ChromaStore:
     return ChromaStore(
         path=settings.vector_db_path,
         collection_name=settings.rag_collection_name,
+        min_score=settings.retrieval_min_score,
     )
 
 
@@ -42,4 +45,10 @@ def get_agent() -> SupportAgent:
         retriever=get_store(),
         generator=OpenAIAnswerGenerator(settings),
         retrieval_count=settings.retrieval_count,
+        service_status_tool=LocalServiceStatusTool(
+            settings.mock_data_path / "service_status.json"
+        ),
+        incident_lookup_tool=LocalIncidentLookupTool(
+            settings.mock_data_path / "incidents.json"
+        ),
     )

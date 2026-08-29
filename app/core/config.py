@@ -30,13 +30,16 @@ class Settings(BaseSettings):
 
     openai_api_key: str | None = None
     openai_model: str = "gpt-4.1-mini"
+    enable_llm: bool = False
 
     documents_path: Path = PROJECT_ROOT / "data" / "documents"
     vector_db_path: Path = PROJECT_ROOT / "data" / "vector_db"
+    mock_data_path: Path = PROJECT_ROOT / "data" / "mock"
     rag_collection_name: str = "support_knowledge_base"
     chunk_size: int = Field(default=900, ge=200, le=4_000)
     chunk_overlap: int = Field(default=150, ge=0, le=1_000)
     retrieval_count: int = Field(default=4, ge=1, le=10)
+    retrieval_min_score: float = Field(default=0.35, ge=0, le=1)
 
 
 @lru_cache

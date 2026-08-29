@@ -1,6 +1,57 @@
 [
   {
+    "category": "known question",
     "question": "How should I reconnect the company VPN?",
-    "expected_source": "vpn-troubleshooting.md"
+    "expected_source": "vpn-troubleshooting.md",
+    "expected_tool": "knowledge_base_search",
+    "expect_sources": true
+  },
+  {
+    "category": "similar wording",
+    "question": "My secure remote connection no longer works. What should I try?",
+    "expected_source": "vpn-troubleshooting.md",
+    "expected_tool": "knowledge_base_search",
+    "expect_sources": true
+  },
+  {
+    "category": "German password question with typo",
+    "question": "wie andere ich mien passwort",
+    "expected_source": "identity-access.md",
+    "expected_tool": "knowledge_base_search",
+    "expect_sources": true
+  },
+  {
+    "category": "German VPN question with typo",
+    "question": "wie andere ich mien vpn",
+    "expected_source": "vpn-troubleshooting.md",
+    "expected_tool": "knowledge_base_search",
+    "expect_sources": true
+  },
+  {
+    "category": "multiple sources",
+    "question": "I changed my password and now cannot sign in to the VPN. What should I check?",
+    "expected_sources": ["identity-access.md", "vpn-troubleshooting.md"],
+    "expected_tool": "knowledge_base_search",
+    "expect_sources": true
+  },
+  {
+    "category": "unknown question",
+    "question": "How do I reserve a parking space at the office?",
+    "expected_tool": "knowledge_base_search",
+    "expect_sources": false
+  },
+  {
+    "category": "service-status tool",
+    "question": "Is the VPN service available?",
+    "expected_tool": "service_status",
+    "expect_sources": false,
+    "expected_answer_terms": ["VPN", "operational"]
+  },
+  {
+    "category": "incident-lookup tool",
+    "question": "Which open incidents affect Email?",
+    "expected_tool": "incident_lookup",
+    "expect_sources": false,
+    "expected_answer_terms": ["INC-DEMO-1042", "Email"]
   }
 ]

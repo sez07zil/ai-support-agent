@@ -11,6 +11,14 @@ import chromadb
 from app.rag.chunking import TextChunk
 
 
+QUERY_EXPANSIONS: tuple[tuple[tuple[str, ...], str], ...] = (
+    (("passwort", "password"), "password reset sign in account locked"),
+    (("vpn", "remote access", "fernzugriff"), "VPN connection reconnect remote access"),
+    (("email", "e-mail", "mail", "postfach"), "email mailbox synchronization"),
+    (("anmelden", "login", "sign in", "konto"), "sign in account authentication"),
+)
+
+
 @dataclass(frozen=True)
 class RetrievedChunk:
     """A knowledge-base match returned by semantic search."""
@@ -29,8 +37,17 @@ class ChromaStore:
     for retrieval.
     """
 
-    def __init__(self, *, path: Path, collection_name: str) -> None:
+    def __init__(
+        self,
+        *,
+        path: Path,
+        collection_name: str,
+        min_score: float = 0.0,
+    ) -> None:
+        if not 0.0 <= min_score <= 1.0:
+            raise ValueError("min_score must be between 0 and 1")
         path.mkdir(parents=True, exist_ok=True)
+        self._min_score = min_score
         self._client = chromadb.PersistentClient(path=str(path))
         self._collection = self._client.get_or_create_collection(
             name=collection_name,
@@ -63,7 +80,7 @@ class ChromaStore:
             return []
 
         result: Any = self._collection.query(
-            query_texts=[question],
+            query_texts=[self._expand_query(question)],
             n_results=min(limit, document_count),
             include=["documents", "metadatas", "distances"],
         )
@@ -71,15 +88,37 @@ class ChromaStore:
         metadatas = result["metadatas"][0]
         distances = result["distances"][0]
 
-        return [
-            RetrievedChunk(
-                content=document,
-                source=metadata["source"],
-                chunk_index=int(metadata["chunk_index"]),
-                score=round(max(0.0, 1.0 - float(distance)), 3),
-            )
-            for document, metadata, distance in zip(documents, metadatas, distances, strict=True)
+        matches: list[RetrievedChunk] = []
+        for document, metadata, distance in zip(documents, metadatas, distances, strict=True):
+            score = round(max(0.0, 1.0 - float(distance)), 3)
+            if score >= self._min_score:
+                matches.append(
+                    RetrievedChunk(
+                        content=document,
+                        source=metadata["source"],
+                        chunk_index=int(metadata["chunk_index"]),
+                        score=score,
+                    )
+                )
+        return matches
+
+    @staticmethod
+    def _expand_query(question: str) -> str:
+        """Add a few local English support terms for multilingual retrieval.
+
+        Chroma's bundled embedding model is strongest with English support
+        language. Keeping the original question and adding only matching support
+        terms helps common German questions and small spelling mistakes without
+        calling an external translation or LLM service.
+        """
+
+        normalized = question.casefold()
+        additions = [
+            expansion
+            for keywords, expansion in QUERY_EXPANSIONS
+            if any(keyword in normalized for keyword in keywords)
         ]
+        return " ".join([question, *additions])
 
     def list_documents(self) -> list[tuple[str, int]]:
         """List indexed source names and their chunk counts."""

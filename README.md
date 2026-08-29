@@ -1,156 +1,156 @@
 # AI Support Agent
 
-## Overview
+Ein professionelles Portfolio-Projekt für einen nachvollziehbaren IT-Support-Agenten. Er beantwortet Fragen anhand einer lokalen Wissensdatenbank, zeigt verwendete Quellen und wählt passende Tools für Status- und Incident-Fragen aus.
 
-AI Support Agent is a portfolio project for a grounded IT-support assistant. It accepts a small internal knowledge base, finds semantically relevant passages, and uses them to answer support questions with visible sources.
+> Alle Services, Incidents und Dokumente in diesem Repository sind lokale Demo-Daten. Es werden keine Unternehmensdaten oder Live-Systeme verwendet.
 
-The project runs locally by default. A configured OpenAI API key optionally adds generated answers through the Responses API; the key is never stored in Git.
+![Chat-Oberfläche](docs/screenshots/chat-ui.jpg)
 
-## Goal
+![RAG-Quellen im Chat](docs/screenshots/rag-sources.jpg)
 
-The agent is designed to answer recurring technical questions consistently, using an organisation's own support documents rather than making unsupported claims. It exposes a REST API and a Streamlit interface, and its modular design leaves room for additional tools and providers.
+## Funktionen
 
-## Features
+- RAG-Pipeline mit lokalen Dokumenten, Chunks, Embeddings und semantischer Suche.
+- Transparente Quellen mit Dateiname, Chunk-Nummer und Relevanz-Score.
+- Agent-Router mit `knowledge_base_search`, `service_status`, `incident_lookup` und `system_information`.
+- Optionale quellengebundene Antworten über die OpenAI Responses API.
+- Streamlit-Chatoberfläche mit Verlauf, Upload, Quellen, Tools, Ladeanzeige und Fehlermeldungen.
+- FastAPI, Swagger UI, automatisierte Tests, Evaluation und Docker Compose.
 
-- Upload and index UTF-8 `.md`, `.txt`, and text-based `.pdf` support documents.
-- Create local document embeddings and persist them in Chroma.
-- Retrieve relevant text chunks for every knowledge-base question (RAG).
-- Generate grounded answers with the optional OpenAI Responses API.
-- Show source files, chunk numbers, similarity scores, and used capabilities.
-- Provide a safe local system-information tool for simple diagnostics.
-- Offer REST endpoints, interactive API documentation, and a Streamlit UI.
-- Include Docker support and automated tests.
+## Architektur
 
-## Architecture
-
-```text
-Streamlit UI ──HTTP──> FastAPI ──> SupportAgent
-                                  ├── SystemInformationTool
-                                  ├── ChromaStore (local embeddings + vector search)
-                                  └── OpenAIAnswerGenerator (optional)
-                                           │
-Documents ──> DocumentIngestor ───────────┘
+```mermaid
+flowchart LR
+    User["Nutzerin / Nutzer"] --> UI["Streamlit Chat UI"]
+    UI --> API["FastAPI /api/v1/ask"]
+    API --> Agent["SupportAgent + Tool Router"]
+    Agent -->|"Anleitung"| KB["knowledge_base_search"]
+    Agent -->|"Verfügbarkeit"| Status["service_status"]
+    Agent -->|"Offene Störungen"| Incidents["incident_lookup"]
+    KB --> Chroma["ChromaDB · lokale Vektorsuche"]
+    Chroma --> Docs["Markdown · Text · PDF"]
+    KB --> LLM["OpenAI Responses API (optional)"]
+    Status --> Mock["Lokale Mock-JSON-Daten"]
+    Incidents --> Mock
 ```
 
-**RAG** means *Retrieval-Augmented Generation*: first retrieve relevant content from the knowledge base, then use that content as context for the answer. An **embedding** is a numeric representation of text meaning. A **vector database** compares those representations to find semantically similar text.
+Eine ausführlichere Erklärung steht in [docs/architecture.md](docs/architecture.md).
 
-## Technology Stack
+## Schnellstart mit Docker
 
-- Python 3.13
-- FastAPI and Uvicorn
-- Streamlit
-- Chroma (local vector database and embeddings)
-- OpenAI Python SDK / Responses API (optional LLM)
-- Pytest
-- Docker and Docker Compose
-- Git and GitHub
-
-## Quick Start
-
-From the project directory:
+Voraussetzung: Docker Desktop läuft.
 
 ```bash
+cd /Users/oussamaharb/Documents/ai-support-agent
+cp .env.example .env
+docker compose up --build
+```
+
+Danach öffnen:
+
+| Anwendung | Adresse |
+| --- | --- |
+| Chat-Oberfläche | http://127.0.0.1:8501 |
+| API-Status | http://127.0.0.1:8000/api/v1/health |
+| Swagger UI für Entwicklung | http://127.0.0.1:8000/docs |
+
+Beenden mit `Ctrl + C`. Im Hintergrund starten: `docker compose up --build -d`. Anhalten: `docker compose down`.
+
+## Lokaler Start ohne Docker
+
+```bash
+cd /Users/oussamaharb/Documents/ai-support-agent
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-```
-
-To enable generated answers, edit the local `.env` file and add your own key:
-
-```dotenv
-OPENAI_API_KEY=your_key_here
-```
-
-Do not put this key in source code, a commit, or a shared screenshot. Without a key, retrieval and source display work normally, but the agent returns the best matching excerpt instead of a generated response.
-
-Start the API in the first terminal:
-
-```bash
-source .venv/bin/activate
 uvicorn app.main:app --reload
 ```
 
-Open the interactive API documentation at <http://127.0.0.1:8000/docs>.
-
-Start the UI in a second terminal:
+In einem zweiten Terminal:
 
 ```bash
+cd /Users/oussamaharb/Documents/ai-support-agent
 source .venv/bin/activate
 streamlit run streamlit_app.py
 ```
 
-The first document-indexing operation can download Chroma's local embedding model. This creates local vector-database files in `data/vector_db/`, which are intentionally ignored by Git because they can contain derived internal content.
+## LLM und Sicherheit
+
+Wissensdatenbank, Vector Database und Demo-Tools funktionieren lokal und kostenlos. Die optionale OpenAI-Integration ist standardmäßig deaktiviert und benötigt eigenes API-Guthaben. Ohne eine bewusste Aktivierung liefert der Agent sicher die besten Dokumentauszüge statt einer erfundenen Antwort.
+
+Sensible Werte gehören ausschließlich in die lokale Datei `.env`. Sie ist über `.gitignore` geschützt und wird nie ins Repository übernommen. API-Schlüssel werden weder geloggt noch in Code, README, Tests oder Screenshots angezeigt.
+
+## RAG in einfacher Sprache
+
+1. Dokumente werden als Text eingelesen.
+2. Der Text wird in Abschnitte von maximal 900 Zeichen mit 150 Zeichen Überlappung geteilt.
+3. ChromaDB erzeugt lokal für jeden Abschnitt einen Zahlenvektor mit `ONNXMiniLM_L6_V2`.
+4. Bei einer Frage ergänzt die Suche wenige häufige deutsche Support-Begriffe lokal um passende englische Suchbegriffe und sucht dann ähnliche Vektoren über Cosine Similarity.
+5. Treffer unter dem Mindestscore von `0.35` werden verworfen.
+6. Bis zu vier passende Abschnitte werden als Quellen angezeigt und können dem optionalen LLM als Kontext dienen.
+
+## Beispielanfragen
+
+| Frage | Erwartetes Tool |
+| --- | --- |
+| „Wie verbinde ich mich erneut mit dem VPN?“ | `knowledge_base_search` |
+| „Ist der VPN-Service verfügbar?“ | `service_status` |
+| „Welche offenen Incidents betreffen Email?“ | `incident_lookup` |
+| „Welche Python-Version nutzt dieses System?“ | `system_information` |
 
 ## REST API
 
-| Method | Endpoint | Purpose |
+| Methode | Endpunkt | Zweck |
 | --- | --- | --- |
-| `GET` | `/api/v1/health` | Service health check |
-| `POST` | `/api/v1/documents` | Upload and index a `.md`, `.txt`, or `.pdf` file |
-| `POST` | `/api/v1/documents/reindex` | Index supported files in `data/documents/` |
-| `GET` | `/api/v1/documents` | List indexed source documents |
-| `POST` | `/api/v1/ask` | Ask a grounded support question |
-
-Example question:
+| `GET` | `/api/v1/health` | Status des Backends |
+| `POST` | `/api/v1/ask` | Frage an den Agenten |
+| `POST` | `/api/v1/documents` | Dokument hochladen und indexieren |
+| `POST` | `/api/v1/documents/reindex` | gespeicherte Dokumente neu indexieren |
+| `GET` | `/api/v1/documents` | indexierte Dokumente auflisten |
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/ask \
   -H 'Content-Type: application/json' \
-  -d '{"question":"How do I reset the VPN connection?"}'
+  -d '{"question":"Ist der VPN-Service verfügbar?"}'
 ```
 
-## Testing
-
-Run the tests with:
+## Tests und Evaluation
 
 ```bash
 source .venv/bin/activate
-pytest
-```
-
-The tests cover text chunking, agent orchestration, the local diagnostic tool, and core API validation without requiring an API key or a model download.
-
-## Evaluation
-
-Retrieval quality is measured with a small, versioned evaluation set. Each case states a question and the source document that should be retrieved. Run the evaluation after changing chunk sizes, the embedding model, or knowledge-base content:
-
-```bash
-source .venv/bin/activate
+pytest -q
 python scripts/evaluate_retrieval.py
 ```
 
-The script indexes the sample documents, then reports **hit@k**: the share of questions for which the expected source appears among the top `k` retrieved chunks.
+Die Tests decken Chunking, Tool-Auswahl, Demo-Tools, API-Validierung und Fallbacks ab. Die Evaluation enthält bekannte, unbekannte und ähnlich formulierte Fragen, mehrere Quellen sowie alle Agent-Tools. Sie misst Tool-Auswahl, Quellen, einfache Antwortmerkmale und Antwortzeit. Die Halluzinationsbewertung bei aktivem LLM bleibt bewusst ein manueller Review-Schritt. Details: [docs/evaluation.md](docs/evaluation.md).
 
-## Docker
+## Technologien
 
-First create `.env` from `.env.example`; Docker Compose reads that local file.
+- Python 3.13, FastAPI, Uvicorn und Pydantic
+- Streamlit und HTTPX
+- ChromaDB mit lokalen ONNX-Embeddings
+- OpenAI Python SDK / Responses API (optional)
+- Pytest
+- Docker und Docker Compose
 
-```bash
-docker compose up --build
-```
-
-The API is then available at <http://127.0.0.1:8000>. The `data/` folder is mounted into the container so uploaded documents and vector data survive a container restart.
-
-## Project Structure
+## Projektstruktur
 
 ```text
-app/
-├── agent/       # Agent workflow and optional LLM provider
-├── api/         # FastAPI routes and dependency factories
-├── core/        # Typed configuration
-├── models/      # Request and response schemas
-├── rag/         # Chunking, ingestion, and Chroma vector storage
-└── tools/       # Safe local agent tools
-data/
-├── documents/   # Local source documents
-├── processed/   # Reserved for later processing outputs
-└── vector_db/   # Runtime Chroma data (ignored by Git)
-tests/           # Automated tests
-streamlit_app.py # Browser interface
+app/             Agent, API, Konfiguration, RAG und Tools
+data/documents/  Demo-Wissensdatenbank
+data/mock/       lokale Service- und Incident-Testdaten
+data/vector_db/  lokale Laufzeitdaten, nicht in Git
+docs/            Architektur, Evaluation und Screenshots
+tests/           automatisierte Tests
 ```
 
-## Development Status
+## Bekannte Grenzen und nächste Schritte
 
-**Phase 1 – Functional portfolio baseline**
+- Tool-Auswahl folgt transparenten Schlüsselwortregeln. Später kann ein LLM-Router mit klaren Evaluationsgrenzen ergänzt werden.
+- Service-Status und Incidents sind lokale JSON-Mock-Daten, keine Live-Integrationen.
+- Das lokale Embedding-Modell eignet sich für eine Demo; große Wissensbestände brauchen einen größeren Evaluationssatz und abgestimmte Grenzwerte.
+- Für Produktion fehlen bewusst Authentifizierung, Berechtigungen, Audit-Logging, Rate Limits und echte Datenquellen.
 
-The project now has a working RAG pipeline, API, interface, tests, and Docker configuration. Useful next additions are document formats such as PDF, user authentication, observability, evaluation datasets, and production deployment.
+## Lizenz
+
+Dieses Projekt ist ein Lern- und Portfolio-Projekt.

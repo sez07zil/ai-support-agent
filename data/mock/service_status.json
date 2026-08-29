@@ -1,0 +1,19 @@
+{
+  "services": [
+    {
+      "name": "VPN",
+      "status": "operational",
+      "message": "Connections are available in this demo environment."
+    },
+    {
+      "name": "Email",
+      "status": "degraded",
+      "message": "Some demo mailbox synchronisations are delayed."
+    },
+    {
+      "name": "Identity & Access",
+      "status": "operational",
+      "message": "Sign-in and password-reset flows are available."
+    }
+  ]
+}
