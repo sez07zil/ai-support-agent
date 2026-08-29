@@ -1,0 +1,9 @@
+.git/
+.venv/
+.env
+__pycache__/
+.pytest_cache/
+.DS_Store
+data/vector_db/
+tests/
+streamlit_app.py
